@@ -1,75 +1,135 @@
-import Image from "next/image";
-import { Heart, Globe2, Lightbulb, ShieldCheck } from "lucide-react";
-import { PageHero } from "@/components/ui/PageHero";
-import { Reveal, Stagger, StaggerItem } from "@/components/ui/Reveal";
-import { getSiteUrl } from "@/lib/site-url";
-import { JsonLd } from "@/components/ui/JsonLd";
-import { Method } from "@/components/home/Method";
-import { CtaSection } from "@/components/home/CtaSection";
-import { getCurricula, getSettings } from "@/lib/data";
-import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
+import type { Metadata } from "next";
+import { Briefcase, CalendarCheck, Compass, Sigma, Trophy } from "lucide-react";
+import { experience, qualifications } from "@/lib/content";
+import { site } from "@/lib/site";
+import { LinkButton } from "@/components/ui/Button";
+import { Reveal } from "@/components/ui/Reveal";
+import { Eyebrow } from "@/components/ui/Section";
+import { PageHero } from "@/components/sections/PageHero";
+import { MathBoard } from "@/components/sections/MathBoard";
+import { FounderPortrait } from "@/components/sections/FounderCard";
+import { Specialisation } from "@/components/sections/Specialisation";
+import { CheckList } from "@/components/sections/CheckList";
 
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "About Us",
+  description:
+    "Meet Samra, founder of MathWhiz World Academy: an O-Level Maths specialist teaching international students online since 2021.",
+  alternates: { canonical: "/about" },
+};
 
-export const metadata = pageMetadata({
-  title: "About MathWhiz World Academy | Online Maths Tutors in Islamabad",
-  description: "MathWhiz World Academy is an online maths academy in Islamabad, Pakistan, teaching O Level, IGCSE and GCSE students worldwide. Better concepts, brighter futures.",
-  path: "/about",
-});
-
-const VALUES = [
-  { Icon: Lightbulb, title: "Concepts first", text: "We teach understanding, not memorising." },
-  { Icon: Heart, title: "Every student can succeed", text: "Patient, encouraging and supportive teaching." },
-  { Icon: Globe2, title: "Worldwide classroom", text: "Students across time zones, one shared goal." },
-  { Icon: ShieldCheck, title: "Transparent progress", text: "Regular reports so parents always know where things stand." },
-];
-
-export default async function AboutPage() {
-  const base = await getSiteUrl();
-  const [settings, curricula] = await Promise.all([getSettings(), getCurricula()]);
-  const crumbs = [{ name: "Home", path: "/" }, { name: "About", path: "/about" }];
+export default function AboutPage() {
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd(base, crumbs)} />
       <PageHero
         eyebrow="About us"
-        title={<>Your online maths <span className="text-gradient">learning partner</span></>}
-        subtitle="Building strong concepts, one lesson at a time."
-        crumbs={crumbs}
+        title="About MathWhiz"
+        accent="World Academy"
+        subtitle="Learn • Practice • Excel"
+        text="An international online Maths academy dedicated to helping students build strong concepts and achieve their academic goals."
+        aside={
+          <MathBoard
+            caption="Together Towards Better Results!"
+            formulas={["a² + b² = c²", "π", "Σ x ÷ n"]}
+            chips={[{ icon: Compass, label: "Since 2021", sub: "Teaching worldwide" }]}
+          />
+        }
       />
-      <section className="section pt-4">
-        <div className="container grid items-center gap-14 lg:grid-cols-2">
+
+      {/* Founder */}
+      <section id="founder" className="container-page py-20">
+        <div className="grid items-start gap-12 lg:grid-cols-[280px_1fr_340px]">
           <Reveal>
-            <div className="prose-mw text-lg">
-              {settings.aboutText.split(/\n\n+/).map((p, i) => <p key={i}>{p}</p>)}
-            </div>
-            <p className="mt-6 font-hand text-3xl text-sun-400">Better concepts. Brighter futures.</p>
+            <FounderPortrait />
           </Reveal>
-          <Reveal delay={0.1}>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="overflow-hidden rounded-3xl border border-white/10"><Image src="/flyers/build-concepts.jpg" alt="Build concepts, build confidence: MathWhiz World Academy services flyer" width={1122} height={1402} className="h-auto w-full" sizes="(max-width:1024px) 50vw, 300px" /></div>
-              <div className="mt-12 overflow-hidden rounded-3xl border border-white/10"><Image src="/flyers/learning-partner.jpg" alt="Your online maths learning partner: one-to-one online maths sessions, Year 4 to 11" width={1092} height={1440} className="h-auto w-full" sizes="(max-width:1024px) 50vw, 300px" /></div>
+          <Reveal delay={80}>
+            <Eyebrow>Meet the founder</Eyebrow>
+            <h2 className="mt-4 text-4xl font-extrabold sm:text-5xl">{site.founder.name}</h2>
+            <p className="mt-2 text-lg font-semibold text-brand-700">
+              {site.founder.role} · {site.founder.title}
+            </p>
+            <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-muted">
+              <p>
+                A dedicated and passionate Mathematics educator with a Bachelor&apos;s degree in
+                Mathematics, and international teaching certifications. Since 2021, I have been
+                teaching Mathematics to international students, helping them achieve their academic
+                goals through interactive and personalised learning.
+              </p>
+              <p>
+                My teaching approach focuses on building strong foundations, simplifying complex
+                concepts and developing problem-solving skills in a supportive and engaging
+                environment.
+              </p>
             </div>
+          </Reveal>
+          <Reveal
+            delay={160}
+            className="overflow-hidden rounded-3xl border border-navy-100 bg-white shadow-soft"
+          >
+            <h3 className="flex items-center gap-3 bg-navy-900 px-6 py-4 text-lg font-bold text-white">
+              <Trophy className="size-5 text-sun-400" aria-hidden="true" /> Qualifications &
+              Certifications
+            </h3>
+            <ul className="divide-y divide-navy-100 px-6">
+              {qualifications.map((q) => {
+                const Icon = q.icon;
+                return (
+                  <li key={q.title} className="flex items-start gap-4 py-4">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                      <Icon className="size-5" aria-hidden="true" />
+                    </span>
+                    <span>
+                      <span className="block font-semibold text-navy-900">{q.title}</span>
+                      {q.text && <span className="block text-sm text-muted">{q.text}</span>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </Reveal>
         </div>
       </section>
-      <section className="section pt-0">
-        <div className="container">
-          <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {VALUES.map(({ Icon, title, text }) => (
-              <StaggerItem key={title}>
-                <div className="glass h-full rounded-3xl p-6">
-                  <Icon className="h-8 w-8 text-teal-300" />
-                  <h2 className="mt-4 font-display text-lg font-bold text-white">{title}</h2>
-                  <p className="mt-2 text-sm text-slate-400">{text}</p>
-                </div>
-              </StaggerItem>
-            ))}
-          </Stagger>
+
+      {/* Experience */}
+      <section id="experience" className="bg-surface py-20">
+        <div className="container-page">
+          <Reveal className="grid gap-10 rounded-3xl bg-white p-8 shadow-soft ring-1 ring-navy-100 md:grid-cols-[1fr_1.3fr] md:p-10">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full bg-navy-900 px-4 py-1.5 text-sm font-semibold text-white">
+                <Briefcase className="size-4" aria-hidden="true" /> Teaching Experience
+              </span>
+              <h2 className="mt-5 text-2xl font-bold sm:text-3xl">Mathematics Tutor</h2>
+              <p className="mt-1 text-lg font-semibold text-muted">Online & Freelance</p>
+              <p className="mt-3 inline-flex rounded-full bg-brand-600 px-4 py-1.5 font-display font-semibold text-white">
+                Since {site.founder.since}
+              </p>
+              <p className="mt-6 font-hand text-3xl text-navy-800">
+                Together Towards Better Results!
+              </p>
+            </div>
+            <CheckList items={experience} />
+          </Reveal>
         </div>
       </section>
-      <Method />
-      <CtaSection settings={settings} curricula={curricula.map((c) => c.title)} />
+
+      <Specialisation tagline="Personalised online Maths education for international students." />
+
+      <section className="container-page pb-20">
+        <Reveal className="flex flex-col items-center justify-between gap-6 rounded-3xl border border-sun-300/60 bg-gradient-to-r from-sun-300/20 to-white p-8 text-center md:flex-row md:text-left">
+          <div className="flex items-center gap-4">
+            <span className="hidden size-14 items-center justify-center rounded-2xl bg-sun-400 text-navy-950 md:inline-flex">
+              <Sigma className="size-7" aria-hidden="true" />
+            </span>
+            <p className="font-display text-2xl font-bold text-navy-900">
+              Let&apos;s build a stronger <span className="text-brand-600">Maths foundation</span>{" "}
+              together!
+            </p>
+          </div>
+          <LinkButton href="/contact" size="lg">
+            <CalendarCheck aria-hidden="true" /> Book a FREE Trial Class
+          </LinkButton>
+        </Reveal>
+      </section>
     </>
   );
 }
