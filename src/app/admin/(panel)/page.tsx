@@ -1,87 +1,168 @@
 import Link from "next/link";
-import { CalendarCheck, Star, BookOpen, Inbox, ArrowRight } from "lucide-react";
-import { all, first, toBooking, type BookingRow } from "@/lib/db";
-import { AdminHeader, Badge, Panel } from "@/components/admin/ui";
+import { count, desc, eq } from "drizzle-orm";
+import { Inbox, LogOut, Mail, Trash2 } from "lucide-react";
+import { getDb, schema } from "@/db";
+import { messageStatuses, type MessageStatus } from "@/db/schema";
+import { requireAdmin } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
-import { statusTone } from "./bookings/status";
+import { interestLabels, interests } from "@/lib/validation";
+import { LogoMark } from "@/components/ui/Logo";
+import { deleteMessage, logout, setMessageStatus } from "../actions";
 
-export const metadata = { title: "Dashboard" };
+export const dynamic = "force-dynamic";
 
-export default async function Dashboard() {
-  const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
-  type Stats = { newBookings: number; weekBookings: number; totalBookings: number; pendingReviews: number; approvedReviews: number; curricula: number };
-  const [stats, recentRows, byCurriculum] = await Promise.all([
-    first<Stats>(
-      `SELECT
-        (SELECT COUNT(*) FROM demo_bookings WHERE status = 'NEW') AS newBookings,
-        (SELECT COUNT(*) FROM demo_bookings WHERE created_at >= ?) AS weekBookings,
-        (SELECT COUNT(*) FROM demo_bookings) AS totalBookings,
-        (SELECT COUNT(*) FROM reviews WHERE approved = 0) AS pendingReviews,
-        (SELECT COUNT(*) FROM reviews WHERE approved = 1) AS approvedReviews,
-        (SELECT COUNT(*) FROM curricula WHERE published = 1) AS curricula`,
-      weekAgo,
-    ),
-    all<BookingRow>("SELECT * FROM demo_bookings ORDER BY created_at DESC LIMIT 6"),
-    all<{ curriculum: string; n: number }>("SELECT curriculum, COUNT(*) AS n FROM demo_bookings GROUP BY curriculum ORDER BY n DESC LIMIT 6"),
+const statusStyles: Record<MessageStatus, string> = {
+  new: "bg-sun-300/40 text-navy-950",
+  contacted: "bg-brand-100 text-brand-700",
+  closed: "bg-navy-100 text-navy-700",
+};
+
+function interestLabel(v: string) {
+  return (interests as readonly string[]).includes(v)
+    ? interestLabels[v as (typeof interests)[number]]
+    : v;
+}
+
+export default async function AdminInbox({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
+  const user = await requireAdmin();
+  const { status: rawStatus } = await searchParams;
+  const status = messageStatuses.find((s) => s === rawStatus);
+
+  const db = getDb();
+  const [messages, counts] = await Promise.all([
+    db
+      .select()
+      .from(schema.contactMessages)
+      .where(status ? eq(schema.contactMessages.status, status) : undefined)
+      .orderBy(desc(schema.contactMessages.createdAt))
+      .limit(200),
+    db
+      .select({ status: schema.contactMessages.status, n: count() })
+      .from(schema.contactMessages)
+      .groupBy(schema.contactMessages.status),
   ]);
-  const { newBookings = 0, weekBookings = 0, totalBookings = 0, pendingReviews = 0, approvedReviews = 0, curricula = 0 } = stats ?? {};
-  const recent = recentRows.map(toBooking);
-  const max = Math.max(1, ...byCurriculum.map((b) => b.n));
-
-  const cards = [
-    { label: "New demo requests", value: newBookings, sub: `${weekBookings} this week · ${totalBookings} total`, Icon: Inbox, href: "/admin/bookings?status=NEW", tone: "from-brandorange-500/30" },
-    { label: "Reviews awaiting approval", value: pendingReviews, sub: `${approvedReviews} published`, Icon: Star, href: "/admin/reviews?filter=pending", tone: "from-sun-400/30" },
-    { label: "Published curricula", value: curricula, sub: "Manage pages", Icon: BookOpen, href: "/admin/curricula", tone: "from-teal-400/30" },
-    { label: "All bookings", value: totalBookings, sub: "View pipeline", Icon: CalendarCheck, href: "/admin/bookings", tone: "from-sky-400/30" },
-  ];
+  const countOf = (s: MessageStatus) => counts.find((c) => c.status === s)?.n ?? 0;
+  const total = counts.reduce((a, c) => a + c.n, 0);
 
   return (
-    <>
-      <AdminHeader title="Dashboard" subtitle="Overview of your website activity." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map(({ label, value, sub, Icon, href, tone }) => (
-          <Link key={label} href={href} className={`group rounded-2xl border border-white/10 bg-gradient-to-br ${tone} to-transparent p-5 transition hover:border-white/25`}>
-            <Icon className="h-6 w-6 text-white/80" />
-            <p className="mt-4 font-display text-4xl font-extrabold text-white">{value}</p>
-            <p className="mt-1 text-sm font-semibold text-slate-200">{label}</p>
-            <p className="mt-1 text-xs text-slate-400">{sub}</p>
+    <div>
+      <header className="border-b border-navy-100 bg-white">
+        <div className="container-page flex h-16 items-center justify-between">
+          <Link
+            href="/admin"
+            className="flex items-center gap-3 font-display font-bold text-navy-900"
+          >
+            <LogoMark className="h-8 w-9" /> Inbox
           </Link>
-        ))}
-      </div>
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <Panel>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display font-bold text-white">Latest demo requests</h2>
-            <Link href="/admin/bookings" className="flex items-center gap-1 text-xs font-semibold text-teal-300">View all <ArrowRight className="h-3 w-3" /></Link>
+          <div className="flex items-center gap-4 text-sm">
+            <span className="hidden text-muted sm:inline">{user.email}</span>
+            <form action={logout}>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-2 rounded-full px-3 py-2 font-semibold hover:bg-navy-50"
+              >
+                <LogOut className="size-4" aria-hidden="true" /> Sign out
+              </button>
+            </form>
           </div>
-          {recent.length === 0 ? <p className="text-sm text-slate-400">No bookings yet.</p> : (
-            <ul className="divide-y divide-white/5">
-              {recent.map((b) => (
-                <li key={b.id} className="flex items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-white">{b.studentName} <span className="font-normal text-slate-400">· {b.curriculum}</span></p>
-                    <p className="text-xs text-slate-500">{formatDate(b.createdAt)} · {b.country ?? "—"}</p>
+        </div>
+      </header>
+
+      <main className="container-page py-10">
+        <h1 className="flex items-center gap-3 text-2xl font-bold">
+          <Inbox className="size-6 text-brand-600" aria-hidden="true" /> Messages
+        </h1>
+        <nav aria-label="Filter by status" className="mt-6 flex flex-wrap gap-2">
+          <FilterLink href="/admin" active={!status} label={`All (${total})`} />
+          {messageStatuses.map((s) => (
+            <FilterLink
+              key={s}
+              href={`/admin?status=${s}`}
+              active={status === s}
+              label={`${s[0]?.toUpperCase()}${s.slice(1)} (${countOf(s)})`}
+            />
+          ))}
+        </nav>
+
+        {messages.length === 0 ? (
+          <p className="mt-10 rounded-2xl bg-white p-10 text-center text-muted ring-1 ring-navy-100">
+            No messages here yet.
+          </p>
+        ) : (
+          <ul className="mt-6 space-y-4">
+            {messages.map((m) => (
+              <li key={m.id} className="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-navy-100">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-display text-lg font-bold text-navy-900">{m.name}</p>
+                    <a
+                      href={`mailto:${m.email}`}
+                      className="inline-flex items-center gap-1.5 text-sm text-brand-700 hover:underline"
+                    >
+                      <Mail className="size-4" aria-hidden="true" /> {m.email}
+                    </a>
                   </div>
-                  <Badge tone={statusTone[b.status]}>{b.status}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-        <Panel>
-          <h2 className="mb-4 font-display font-bold text-white">Requests by curriculum</h2>
-          {byCurriculum.length === 0 ? <p className="text-sm text-slate-400">No data yet.</p> : (
-            <ul className="space-y-3">
-              {byCurriculum.map((b) => (
-                <li key={b.curriculum}>
-                  <div className="flex justify-between text-xs text-slate-300"><span className="truncate pr-2">{b.curriculum}</span><span>{b.n}</span></div>
-                  <div className="mt-1 h-2 rounded-full bg-white/5"><div className="h-2 rounded-full bg-gradient-to-r from-teal-400 to-sun-400" style={{ width: `${(b.n / max) * 100}%` }} /></div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
-    </>
+                  <div className="flex items-center gap-2 text-sm">
+                    <span
+                      className={`rounded-full px-3 py-1 font-semibold capitalize ${statusStyles[m.status]}`}
+                    >
+                      {m.status}
+                    </span>
+                    <time dateTime={m.createdAt.toISOString()} className="text-muted">
+                      {formatDate(m.createdAt)} UTC
+                    </time>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm font-semibold text-navy-700">
+                  {interestLabel(m.interest)}
+                </p>
+                <p className="mt-2 text-[15px] whitespace-pre-line text-navy-900">{m.message}</p>
+                <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-navy-100 pt-4">
+                  {messageStatuses
+                    .filter((s) => s !== m.status)
+                    .map((s) => (
+                      <form key={s} action={setMessageStatus}>
+                        <input type="hidden" name="id" value={m.id} />
+                        <input type="hidden" name="status" value={s} />
+                        <button
+                          type="submit"
+                          className="rounded-full border border-navy-200 px-3 py-1.5 text-sm font-semibold capitalize hover:border-brand-400 hover:text-brand-700"
+                        >
+                          Mark {s}
+                        </button>
+                      </form>
+                    ))}
+                  <form action={deleteMessage} className="ml-auto">
+                    <input type="hidden" name="id" value={m.id} />
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" /> Delete
+                    </button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function FilterLink({ href, active, label }: { href: string; active: boolean; label: string }) {
+  return (
+    <a
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`rounded-full px-4 py-2 text-sm font-semibold ${active ? "bg-navy-900 text-white" : "bg-white text-navy-800 ring-1 ring-navy-100 hover:ring-brand-300"}`}
+    >
+      {label}
+    </a>
   );
 }

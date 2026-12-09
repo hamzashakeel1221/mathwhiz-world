@@ -3,108 +3,166 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X, Sparkles } from "lucide-react";
-import { Logo } from "@/components/ui/Logo";
-import { navLinks } from "@/lib/site";
+import { ChevronDown, Menu, X, CalendarCheck } from "lucide-react";
+import type { Route } from "next";
+import { nav } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/components/ui/Logo";
+import { LinkButton } from "@/components/ui/Button";
+
+function isActive(pathname: string, href: string) {
+  const base = href.split("#")[0] ?? href;
+  return base === "/" ? pathname === "/" : pathname.startsWith(base);
+}
 
 export function Header() {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  useEffect(() => setOpen(false), [pathname]);
+
+  // Close the mobile menu after navigating.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
+
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-50 px-3 pt-3">
-      <div
-        className={cn(
-          "mx-auto flex max-w-[1240px] items-center justify-between rounded-2xl px-4 py-2.5 transition-all duration-500 sm:px-5",
-          scrolled ? "glass-strong shadow-2xl shadow-black/30" : "border border-transparent bg-transparent",
-        )}
-      >
+    <header
+      className={cn(
+        "sticky top-0 z-50 border-b transition-all duration-300",
+        scrolled
+          ? "border-navy-100 bg-white/90 shadow-[0_8px_24px_-18px_rgb(11_37_82/0.35)] backdrop-blur-md"
+          : "border-transparent bg-white",
+      )}
+    >
+      <div className="container-page flex h-[72px] items-center justify-between gap-6">
         <Logo />
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
-          {navLinks.map((l) => {
-            const active = pathname === l.href || (l.href !== "/" && pathname.startsWith(l.href));
-            return (
-              <Link
-                key={l.href}
-                href={l.href}
-                className={cn(
-                  "relative rounded-full px-4 py-2 text-sm font-semibold transition-colors",
-                  l.highlight ? "text-sun-400 hover:text-sun-500" : "text-slate-300 hover:text-white",
-                  active && "text-white",
-                )}
-              >
-                {active && (
-                  <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-white/10" transition={{ type: "spring", stiffness: 400, damping: 30 }} />
-                )}
-                {l.highlight && <Sparkles className="mr-1 inline h-3.5 w-3.5" />}
-                {l.label}
-              </Link>
-            );
-          })}
+
+        <nav aria-label="Main" className="hidden lg:block">
+          <ul className="flex items-center gap-1">
+            {nav.map((item) => {
+              const active = isActive(pathname, item.href);
+              return (
+                <li key={item.label} className="group relative">
+                  <Link
+                    href={item.href as Route}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-[14px] font-semibold transition-colors",
+                      active
+                        ? "bg-brand-600 text-white"
+                        : "text-navy-800 hover:bg-navy-50 hover:text-brand-700",
+                    )}
+                  >
+                    {item.label}
+                    {item.children && (
+                      <ChevronDown
+                        className="size-3.5 transition-transform duration-200 group-focus-within:rotate-180 group-hover:rotate-180"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </Link>
+                  {item.children && (
+                    <div className="invisible absolute top-full left-1/2 z-10 w-72 -translate-x-1/2 pt-3 opacity-0 transition-all duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                      <ul className="rounded-2xl border border-navy-100 bg-white p-2 shadow-lift">
+                        {item.children.map((c) => (
+                          <li key={c.href}>
+                            <Link
+                              href={c.href as Route}
+                              className="block rounded-xl px-3.5 py-2.5 transition-colors hover:bg-brand-50"
+                            >
+                              <span className="block text-sm font-semibold text-navy-900">
+                                {c.label}
+                              </span>
+                              <span className="block text-[13px] text-muted">{c.description}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </nav>
+
         <div className="flex items-center gap-2">
-          <Link
-            href="/contact"
-            className="hidden rounded-full bg-gradient-to-r from-brandorange-500 to-sun-400 px-5 py-2.5 text-sm font-bold text-navy-950 shadow-lg shadow-brandorange-500/30 transition hover:-translate-y-0.5 sm:inline-flex"
-          >
-            Free Demo Class
-          </Link>
+          <LinkButton href="/contact" className="hidden whitespace-nowrap sm:inline-flex lg:hidden">
+            <CalendarCheck aria-hidden="true" /> Free Trial
+          </LinkButton>
           <button
-            onClick={() => setOpen((v) => !v)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white lg:hidden"
-            aria-label={open ? "Close menu" : "Open menu"}
+            type="button"
+            className="inline-flex size-11 items-center justify-center rounded-full text-navy-900 hover:bg-navy-50 lg:hidden"
             aria-expanded={open}
+            aria-controls="mobile-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((o) => !o)}
           >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {open ? <X className="size-6" /> : <Menu className="size-6" />}
           </button>
         </div>
       </div>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -12, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12, scale: 0.98 }}
-            transition={{ duration: 0.25 }}
-            className="glass-strong mx-auto mt-2 max-w-[1240px] rounded-2xl p-4 lg:hidden"
-          >
-            <nav className="flex flex-col" aria-label="Mobile">
-              {[{ href: "/", label: "Home" }, ...navLinks].map((l, i) => (
-                <motion.div key={l.href} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}>
-                  <Link
-                    href={l.href}
-                    className={cn(
-                      "block rounded-xl px-4 py-3 text-base font-semibold",
-                      pathname === l.href ? "bg-white/10 text-white" : "text-slate-300",
-                      "highlight" in l && l.highlight && "text-sun-400",
-                    )}
-                  >
-                    {l.label}
-                  </Link>
-                </motion.div>
-              ))}
-              <Link href="/contact" className="mt-3 rounded-xl bg-gradient-to-r from-brandorange-500 to-sun-400 px-4 py-3 text-center font-bold text-navy-950">
-                Book a FREE Demo Class
-              </Link>
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Mobile menu */}
+      <div
+        id="mobile-menu"
+        hidden={!open}
+        className="fixed inset-x-0 top-[72px] bottom-0 overflow-y-auto border-t border-navy-100 bg-white lg:hidden"
+      >
+        <nav aria-label="Mobile" className="container-page py-4">
+          <ul className="divide-y divide-navy-100">
+            {nav.map((item) => (
+              <li key={item.label} className="py-1">
+                <Link
+                  href={item.href as Route}
+                  className={cn(
+                    "flex items-center justify-between rounded-xl px-3 py-3 text-base font-semibold",
+                    isActive(pathname, item.href) ? "text-brand-700" : "text-navy-900",
+                  )}
+                >
+                  {item.label}
+                </Link>
+                {item.children && (
+                  <ul className="mb-2 ml-3 border-l border-navy-100 pl-3">
+                    {item.children.map((c) => (
+                      <li key={c.href}>
+                        <Link
+                          href={c.href as Route}
+                          className="block px-2 py-2 text-[15px] text-muted hover:text-brand-700"
+                        >
+                          {c.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+          <LinkButton href="/contact" size="lg" className="mt-6 w-full">
+            <CalendarCheck aria-hidden="true" /> Book a FREE Trial Class
+          </LinkButton>
+        </nav>
+      </div>
     </header>
   );
 }
