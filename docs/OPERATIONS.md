@@ -12,17 +12,17 @@ The site is a standard Node.js server (`output: "standalone"`) that needs a MySQ
 
 ### Environment variables
 
-| Name                                                 | Required    | Notes                                                                                                       |
-| ---------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                       | yes         | `mysql://user:password@host:3306/db` (URL-encode special characters in the password)                        |
-| `DB_POOL_LIMIT`                                      | no          | Max pooled connections per instance (default 10). Keep `instances × limit` below MySQL's `max_connections`. |
-| `NEXT_PUBLIC_SITE_URL`                               | yes         | Public URL, used for canonical links, sitemap and Open Graph                                                |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`                      | yes         | First admin account (password 10+ chars)                                                                    |
-| `IP_HASH_SALT`                                       | yes         | Long random string; IPs are stored only as salted hashes                                                    |
-| `LOG_LEVEL`                                          | no          | Pino level, default `info`                                                                                  |
-| `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`               | recommended | From your Sentry project. Leave empty to disable Sentry.                                                    |
-| `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`  | optional    | Build-time only, to upload source maps                                                                      |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | recommended | Without them rate limits are kept in memory per instance                                                    |
+| Name                                                 | Required    | Notes                                                                                                                                                                                                                       |
+| ---------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                       | yes         | `mysql://user:password@host:3306/db` (URL-encode special characters in the password). For a hosted database add TLS: `?ssl={"rejectUnauthorized":true}`. A local MySQL 8 without TLS needs `?allowPublicKeyRetrieval=true`. |
+| `DB_POOL_LIMIT`                                      | no          | Max pooled connections per instance (default 10). Keep `instances × limit` below MySQL's `max_connections`.                                                                                                                 |
+| `NEXT_PUBLIC_SITE_URL`                               | yes         | Public URL, used for canonical links, sitemap and Open Graph                                                                                                                                                                |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`                      | yes         | First admin account (password 10+ chars)                                                                                                                                                                                    |
+| `IP_HASH_SALT`                                       | yes         | Long random string; IPs are stored only as salted hashes                                                                                                                                                                    |
+| `LOG_LEVEL`                                          | no          | Pino level, default `info`                                                                                                                                                                                                  |
+| `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`               | recommended | From your Sentry project. Leave empty to disable Sentry.                                                                                                                                                                    |
+| `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`  | optional    | Build-time only, to upload source maps                                                                                                                                                                                      |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | recommended | Without them rate limits are kept in memory per instance                                                                                                                                                                    |
 
 ## 2. Database
 
