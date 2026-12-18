@@ -1,13 +1,12 @@
-import Link from "next/link";
 import { count, desc, eq } from "drizzle-orm";
-import { Inbox, LogOut, Mail, Trash2 } from "lucide-react";
+import { Inbox, Mail, Trash2 } from "lucide-react";
 import { getDb, schema } from "@/db";
 import { messageStatuses, type MessageStatus } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
 import { interestLabels, interests } from "@/lib/validation";
-import { LogoMark } from "@/components/ui/Logo";
-import { deleteMessage, logout, setMessageStatus } from "../actions";
+import { AdminHeader, FilterLink } from "@/components/admin/AdminHeader";
+import { deleteMessage, setMessageStatus } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +32,7 @@ export default async function AdminInbox({
   const status = messageStatuses.find((s) => s === rawStatus);
 
   const db = getDb();
-  const [messages, counts] = await Promise.all([
+  const [messages, counts, [pendingRow]] = await Promise.all([
     db
       .select()
       .from(schema.contactMessages)
@@ -44,33 +43,15 @@ export default async function AdminInbox({
       .select({ status: schema.contactMessages.status, n: count() })
       .from(schema.contactMessages)
       .groupBy(schema.contactMessages.status),
+    db.select({ n: count() }).from(schema.reviews).where(eq(schema.reviews.status, "pending")),
   ]);
+  const pending = pendingRow?.n ?? 0;
   const countOf = (s: MessageStatus) => counts.find((c) => c.status === s)?.n ?? 0;
   const total = counts.reduce((a, c) => a + c.n, 0);
 
   return (
     <div>
-      <header className="border-b border-navy-100 bg-white">
-        <div className="container-page flex h-16 items-center justify-between">
-          <Link
-            href="/admin"
-            className="flex items-center gap-3 font-display font-bold text-navy-900"
-          >
-            <LogoMark className="h-8 w-9" /> Inbox
-          </Link>
-          <div className="flex items-center gap-4 text-sm">
-            <span className="hidden text-muted sm:inline">{user.email}</span>
-            <form action={logout}>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 rounded-full px-3 py-2 font-semibold hover:bg-navy-50"
-              >
-                <LogOut className="size-4" aria-hidden="true" /> Sign out
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
+      <AdminHeader email={user.email} active="messages" pendingReviews={pending} />
 
       <main className="container-page py-10">
         <h1 className="flex items-center gap-3 text-2xl font-bold">
@@ -152,17 +133,5 @@ export default async function AdminInbox({
         )}
       </main>
     </div>
-  );
-}
-
-function FilterLink({ href, active, label }: { href: string; active: boolean; label: string }) {
-  return (
-    <a
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`rounded-full px-4 py-2 text-sm font-semibold ${active ? "bg-navy-900 text-white" : "bg-white text-navy-800 ring-1 ring-navy-100 hover:ring-brand-300"}`}
-    >
-      {label}
-    </a>
   );
 }

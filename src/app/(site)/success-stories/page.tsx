@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { Quote, Star, Trophy, CalendarCheck } from "lucide-react";
+import { Quote, Star, Trophy, CalendarCheck, PenLine } from "lucide-react";
 import { achievements, testimonials } from "@/lib/content";
 import { initials } from "@/lib/utils";
+import { approvedReviews } from "@/lib/reviews";
+import { ReviewForm } from "@/components/forms/ReviewForm";
 import { LinkButton } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/Section";
@@ -15,7 +17,23 @@ export const metadata: Metadata = {
   alternates: { canonical: "/success-stories" },
 };
 
-export default function SuccessStoriesPage() {
+export const dynamic = "force-dynamic";
+
+type Card = { key: string; quote: string; author: string; detail: string; rating: number };
+
+export default async function SuccessStoriesPage() {
+  const fromVisitors = await approvedReviews();
+  const cards: Card[] = [
+    ...fromVisitors.map((r) => ({
+      key: `r${r.id}`,
+      quote: r.message,
+      author: r.name,
+      detail: r.role,
+      rating: r.rating,
+    })),
+    ...testimonials.map((t) => ({ key: t.quote, ...t, rating: 5 })),
+  ];
+
   return (
     <>
       <PageHero
@@ -35,8 +53,8 @@ export default function SuccessStoriesPage() {
 
       <section className="container-page py-20">
         <ul className="grid gap-6 md:grid-cols-2">
-          {testimonials.map((t, i) => (
-            <li key={t.quote}>
+          {cards.map((t, i) => (
+            <li key={t.key}>
               <Reveal
                 as="figure"
                 delay={(i % 2) * 90}
@@ -46,12 +64,20 @@ export default function SuccessStoriesPage() {
                   className="absolute top-6 right-6 size-8 text-brand-100"
                   aria-hidden="true"
                 />
-                <div className="flex gap-1 text-sun-400" role="img" aria-label="Rated 5 out of 5">
+                <div
+                  className="flex gap-1 text-sun-400"
+                  role="img"
+                  aria-label={`Rated ${t.rating} out of 5`}
+                >
                   {Array.from({ length: 5 }, (_, k) => (
-                    <Star key={k} className="size-5 fill-current" aria-hidden="true" />
+                    <Star
+                      key={k}
+                      className={k < t.rating ? "size-5 fill-current" : "size-5 text-navy-200"}
+                      aria-hidden="true"
+                    />
                   ))}
                 </div>
-                <blockquote className="mt-4 flex-1 text-lg leading-relaxed text-navy-900">
+                <blockquote className="mt-4 flex-1 text-lg leading-relaxed break-words whitespace-pre-line text-navy-900">
                   &ldquo;{t.quote}&rdquo;
                 </blockquote>
                 <figcaption className="mt-6 flex items-center gap-3">
@@ -60,13 +86,27 @@ export default function SuccessStoriesPage() {
                   </span>
                   <span>
                     <span className="block font-semibold text-navy-900">{t.author}</span>
-                    <span className="block text-sm text-muted">{t.detail}</span>
+                    {t.detail && <span className="block text-sm text-muted">{t.detail}</span>}
                   </span>
                 </figcaption>
               </Reveal>
             </li>
           ))}
         </ul>
+      </section>
+
+      <section id="write-review" className="container-page pb-20">
+        <div className="mx-auto max-w-2xl rounded-3xl border border-navy-100 bg-white p-8 shadow-soft">
+          <h2 className="flex items-center gap-3 text-2xl font-bold text-navy-900">
+            <PenLine className="size-6 text-brand-600" aria-hidden="true" /> Write a Review
+          </h2>
+          <p className="mt-2 text-muted">
+            Studied with us? Share your experience. Reviews appear here after approval.
+          </p>
+          <div className="mt-6">
+            <ReviewForm />
+          </div>
+        </div>
       </section>
 
       <section className="bg-surface py-20">

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { messageStatuses } from "@/db/schema";
+import { messageStatuses, reviewStatuses } from "@/db/schema";
 
 export const interests = [
   "free-trial",
@@ -40,6 +40,28 @@ export const contactSchema = z.object({
 });
 
 export type ContactInput = z.infer<typeof contactSchema>;
+
+export const reviewSchema = z.object({
+  name: cleanText(80).pipe(z.string().min(2, "Please enter your name.")),
+  role: cleanText(80).optional().default(""),
+  rating: z.coerce
+    .number({ error: "Please choose a rating." })
+    .int()
+    .min(1, "Please choose a rating.")
+    .max(5, "Please choose a rating."),
+  message: cleanText(1000).pipe(
+    z.string().min(10, "Please write a few words (at least 10 characters)."),
+  ),
+  /** Honeypot: real visitors never see or fill this field. */
+  website: z.string().max(0).optional().default(""),
+});
+
+export type ReviewInput = z.infer<typeof reviewSchema>;
+
+export const reviewStatusSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  status: z.enum(reviewStatuses),
+});
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email.").max(160)),

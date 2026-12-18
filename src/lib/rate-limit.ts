@@ -5,10 +5,11 @@ import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { MemoryRateLimiter, type LimitResult } from "@/lib/memory-rate-limit";
 
-export type LimiterName = "contact" | "login" | "api";
+export type LimiterName = "contact" | "review" | "login" | "api";
 
 const rules: Record<LimiterName, { tokens: number; windowSeconds: number }> = {
   contact: { tokens: 5, windowSeconds: 10 * 60 },
+  review: { tokens: 3, windowSeconds: 60 * 60 },
   login: { tokens: 5, windowSeconds: 15 * 60 },
   api: { tokens: 60, windowSeconds: 60 },
 };
