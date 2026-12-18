@@ -14,7 +14,7 @@ The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/c
 
 1. **Workers Builds** (Workers > `mathwhiz-world` > Settings > Build):
    - Build command: `npm run cf-build`
-   - Deploy command: `node scripts/migrate.mjs && npx opennextjs-cloudflare deploy`
+   - Deploy command: `npm run cf-deploy` (applies migrations, then deploys the build)
    - Build variables: `DATABASE_URL` (with `?ssl={"rejectUnauthorized":true}`, used to apply migrations), plus the public `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_SENTRY_DSN`.
 2. **Runtime variables and secrets** (Settings > Variables and Secrets): the table below, including `DATABASE_URL` as a secret.
 3. Local check of the Worker build: `docker compose up -d mysql`, `npm run db:migrate`, then `npm run cf-preview` (secrets from `.dev.vars`, including a local `DATABASE_URL`).
