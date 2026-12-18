@@ -16,15 +16,6 @@
     // Cloudflare Images binding for next/image optimization
     "binding": "IMAGES",
   },
-  "hyperdrive": [
-    {
-      // Hyperdrive config "mathwhiz-mysql", pointing at the TiDB Cloud (MySQL) database.
-      "binding": "HYPERDRIVE",
-      "id": "HYPERDRIVE_ID_PLACEHOLDER",
-      // Used by `npm run cf-preview` against the local docker-compose MySQL.
-      "localConnectionString": "mysql://mathwhiz:mathwhiz@127.0.0.1:3306/mathwhiz",
-    },
-  ],
   "observability": { "enabled": true },
   // Keep variables and secrets set in the Cloudflare dashboard on every deploy.
   "keep_vars": true,

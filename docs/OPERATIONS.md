@@ -10,15 +10,14 @@ The site is a standard Node.js server (`output: "standalone"`) that needs a MySQ
 
 ### Cloudflare Workers (current production host)
 
-The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Workers can't hold a MySQL pool between requests, so the database is reached through **Cloudflare Hyperdrive**, which keeps pooled connections to MySQL on Cloudflare's side.
+The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Workers can't keep a MySQL pool between requests, so on Workers the app reaches **TiDB Cloud over HTTPS with its serverless driver** (`@tidbcloud/serverless`, same Drizzle MySQL dialect). Any other MySQL host gets a small per-request mysql2 pool. Cloudflare Hyperdrive is not used: it can't log in to TiDB Cloud ("does not currently support MySQL AuthSwitchRequest messages").
 
-1. **Hyperdrive**: Cloudflare dashboard > Workers & Pages > Hyperdrive > Create configuration, type MySQL, pointing at the production database. Put its ID in `wrangler.jsonc` (`hyperdrive[0].id`). At runtime the app uses `env.HYPERDRIVE.connectionString`; `DATABASE_URL` is only a fallback.
-2. **Workers Builds** (Workers > `mathwhiz-world` > Settings > Build):
+1. **Workers Builds** (Workers > `mathwhiz-world` > Settings > Build):
    - Build command: `npm run cf-build`
    - Deploy command: `node scripts/migrate.mjs && npx opennextjs-cloudflare deploy`
-   - Build variables: `DATABASE_URL` (used only to apply migrations during the deploy), plus the public `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_SENTRY_DSN`.
-3. **Runtime variables and secrets** (Settings > Variables and Secrets): the table below, except `DATABASE_URL` and `DB_POOL_LIMIT`, which Hyperdrive replaces.
-4. Local check of the Worker build: `docker compose up -d mysql`, `npm run db:migrate`, then `npm run cf-preview` (uses `localConnectionString` from `wrangler.jsonc` and secrets from `.dev.vars`).
+   - Build variables: `DATABASE_URL` (with `?ssl={"rejectUnauthorized":true}`, used to apply migrations), plus the public `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_SENTRY_DSN`.
+2. **Runtime variables and secrets** (Settings > Variables and Secrets): the table below, including `DATABASE_URL` as a secret.
+3. Local check of the Worker build: `docker compose up -d mysql`, `npm run db:migrate`, then `npm run cf-preview` (secrets from `.dev.vars`, including a local `DATABASE_URL`).
 
 Notes: server-side Sentry is off inside Workers (its Node SDK can't load there); server errors appear in the Worker's Logs tab, and browser errors still go to Sentry. The client IP comes from `cf-connecting-ip`.
 

@@ -1,6 +1,8 @@
 import "server-only";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { connect } from "@tidbcloud/serverless";
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
+import { drizzle as drizzleTiDb } from "drizzle-orm/tidb-serverless";
 import mysql from "mysql2/promise";
 import { env } from "@/lib/env";
 import { isCloudflareWorker } from "@/lib/runtime";
@@ -20,28 +22,37 @@ export class DatabaseNotConfiguredError extends Error {
   }
 }
 
-// On Cloudflare Workers a socket belongs to the request that opened it, so a pool can't be shared
-// across requests. Each request gets its own small pool through Hyperdrive, which keeps the real
-// connections to MySQL warm and pooled on Cloudflare's side.
+// On Cloudflare Workers a socket belongs to the request that opened it, so nothing can be shared
+// across requests. TiDB Cloud is reached over HTTPS with its serverless driver (no socket at all;
+// Cloudflare Hyperdrive can't log in to TiDB Cloud). Any other MySQL gets a small per-request pool.
 const workerDbs = new WeakMap<object, Db>();
 
+const isTiDbCloud = (uri: string) => new URL(uri).hostname.endsWith(".tidbcloud.com");
+
 function getWorkerDb(): Db {
-  const { env: cfEnv, ctx } = getCloudflareContext();
+  const { ctx } = getCloudflareContext();
   const cached = workerDbs.get(ctx);
   if (cached) return cached;
-  const hyperdrive = (cfEnv as { HYPERDRIVE?: { connectionString: string } }).HYPERDRIVE;
-  const uri = hyperdrive?.connectionString ?? env().DATABASE_URL;
+  const uri = env().DATABASE_URL;
   if (!uri) throw new DatabaseNotConfiguredError();
-  const pool = mysql.createPool({
-    uri,
-    connectionLimit: 3,
-    waitForConnections: true,
-    connectTimeout: 10_000,
-    timezone: "Z",
-    // Workers don't allow eval(); mysql2 otherwise compiles row parsers with it.
-    disableEval: true,
-  });
-  const db = drizzle(pool, { schema, mode: "default" });
+  let db: Db;
+  if (isTiDbCloud(uri)) {
+    const url = new URL(uri);
+    url.search = ""; // TLS options are for mysql2; the HTTPS driver is always encrypted.
+    // Same MySQL dialect and query builder; only the transport differs.
+    db = drizzleTiDb({ client: connect({ url: url.toString() }), schema }) as unknown as Db;
+  } else {
+    const pool = mysql.createPool({
+      uri,
+      connectionLimit: 3,
+      waitForConnections: true,
+      connectTimeout: 10_000,
+      timezone: "Z",
+      // Workers don't allow eval(); mysql2 otherwise compiles row parsers with it.
+      disableEval: true,
+    });
+    db = drizzle(pool, { schema, mode: "default" });
+  }
   workerDbs.set(ctx, db);
   return db;
 }
