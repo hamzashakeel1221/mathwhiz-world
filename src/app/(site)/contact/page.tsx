@@ -3,7 +3,7 @@ import { Clock, Globe, Mail, Phone, Send } from "lucide-react";
 import { trustBadges } from "@/lib/content";
 import { site } from "@/lib/site";
 import { Reveal } from "@/components/ui/Reveal";
-import { FacebookIcon, InstagramIcon, WhatsAppIcon } from "@/components/ui/Icons";
+import { FacebookIcon, InstagramIcon, LinkedInIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { PageHero } from "@/components/sections/PageHero";
 import { MathBoard } from "@/components/sections/MathBoard";
 import { ContactForm } from "@/components/forms/ContactForm";
@@ -107,6 +107,22 @@ export default function ContactPage() {
                   <span>
                     <span className="block font-semibold text-navy-900">Facebook</span>
                     <span className="block text-sm text-muted">{site.socials.facebook.handle}</span>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={site.socials.linkedin.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 hover:text-brand-700"
+                >
+                  <span className="inline-flex size-10 items-center justify-center rounded-xl bg-[#0A66C2] text-white">
+                    <LinkedInIcon className="size-5" />
+                  </span>
+                  <span>
+                    <span className="block font-semibold text-navy-900">LinkedIn</span>
+                    <span className="block text-sm text-muted">{site.socials.linkedin.handle}</span>
                   </span>
                 </a>
               </li>
