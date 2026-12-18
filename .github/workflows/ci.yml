@@ -43,11 +43,17 @@ jobs:
           path: coverage/lcov.info
           retention-days: 7
       - name: SonarQube scan
-        # Runs only once SONAR_TOKEN (and, for self-hosted, SONAR_HOST_URL) is added to the repo secrets.
+        # Runs once the SONAR_TOKEN secret exists. SonarQube Cloud (sonarcloud.io) is the default;
+        # set the variable SONAR_ORGANIZATION to your SonarQube Cloud organization key, or the
+        # secret SONAR_HOST_URL to a self-hosted SonarQube Community Edition server.
         if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@v8
         env:
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL || 'https://sonarcloud.io' }}
+        with:
+          args: >
+            ${{ vars.SONAR_ORGANIZATION && format('-Dsonar.organization={0}', vars.SONAR_ORGANIZATION) || '' }}
+            ${{ vars.SONAR_PROJECT_KEY && format('-Dsonar.projectKey={0}', vars.SONAR_PROJECT_KEY) || '' }}
 
   e2e:
     name: Build + Playwright E2E (MySQL)
