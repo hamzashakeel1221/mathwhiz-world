@@ -1,5 +1,6 @@
 import {
   int,
+  tinyint,
   mysqlEnum,
   mysqlTable,
   text,
@@ -53,6 +54,28 @@ export const adminSessions = mysqlTable(
   },
   (t) => [index("admin_sessions_user_idx").on(t.userId)],
 );
+
+export const reviewStatuses = ["pending", "approved", "rejected"] as const;
+
+/** Reviews visitors submit on the site. Only "approved" ones are shown publicly. */
+export const reviews = mysqlTable(
+  "reviews",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    name: varchar("name", { length: 80 }).notNull(),
+    /** Who they are, e.g. "Parent of an IGCSE student". */
+    role: varchar("role", { length: 80 }).notNull().default(""),
+    rating: tinyint("rating").notNull(),
+    message: text("message").notNull(),
+    status: mysqlEnum("status", reviewStatuses).notNull().default("pending"),
+    ipHash: varchar("ip_hash", { length: 64 }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("reviews_status_created_idx").on(t.status, t.createdAt)],
+);
+
+export type Review = typeof reviews.$inferSelect;
+export type ReviewStatus = (typeof reviewStatuses)[number];
 
 export type ContactMessage = typeof contactMessages.$inferSelect;
 export type NewContactMessage = typeof contactMessages.$inferInsert;

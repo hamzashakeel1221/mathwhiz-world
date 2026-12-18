@@ -15,6 +15,7 @@ import {
   loginSchema,
   messageIdSchema,
   messageStatusSchema,
+  reviewStatusSchema,
   type FieldErrors,
 } from "@/lib/validation";
 
@@ -109,4 +110,33 @@ export async function deleteMessage(formData: FormData) {
   await getDb().delete(schema.contactMessages).where(eq(schema.contactMessages.id, parsed.data.id));
   logger.info({ userId: user.id, messageId: parsed.data.id }, "contact message deleted");
   revalidatePath("/admin");
+}
+
+export async function setReviewStatus(formData: FormData) {
+  const user = await requireAdmin();
+  const parsed = reviewStatusSchema.safeParse({
+    id: formData.get("id"),
+    status: formData.get("status"),
+  });
+  if (!parsed.success) return;
+  await getDb()
+    .update(schema.reviews)
+    .set({ status: parsed.data.status })
+    .where(eq(schema.reviews.id, parsed.data.id));
+  logger.info(
+    { userId: user.id, reviewId: parsed.data.id, status: parsed.data.status },
+    "review status changed",
+  );
+  revalidatePath("/admin/reviews");
+  revalidatePath("/success-stories");
+}
+
+export async function deleteReview(formData: FormData) {
+  const user = await requireAdmin();
+  const parsed = messageIdSchema.safeParse({ id: formData.get("id") });
+  if (!parsed.success) return;
+  await getDb().delete(schema.reviews).where(eq(schema.reviews.id, parsed.data.id));
+  logger.info({ userId: user.id, reviewId: parsed.data.id }, "review deleted");
+  revalidatePath("/admin/reviews");
+  revalidatePath("/success-stories");
 }
