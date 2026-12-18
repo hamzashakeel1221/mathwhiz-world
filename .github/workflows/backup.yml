@@ -1,0 +1,68 @@
+name: Daily database backup
+
+# Daily mysqldump of the production MySQL (TiDB Cloud) database.
+# The free TiDB Cloud Starter plan keeps its own snapshot for only 1 day; this keeps 14 days.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions > Secrets):
+#   BACKUP_DATABASE_URL  mysql://user:pass@host:4000/mathwhiz?ssl={"rejectUnauthorized":true}
+#   BACKUP_PASSPHRASE    long random string; the dump is encrypted with it, because artifacts
+#                        of a public repository can be downloaded by any signed-in GitHub user.
+# Restore: download the artifact, then
+#   DATABASE_URL=... ./scripts/restore-mysql.sh mathwhiz-<stamp>.sql.gz.gpg
+on:
+  schedule:
+    - cron: "30 2 * * *" # every day 02:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: mysqldump → encrypted artifact
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check secrets
+        id: check
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::BACKUP_DATABASE_URL or BACKUP_PASSPHRASE is not set; skipping backup."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.ready == 'true'
+      - name: Install MySQL client
+        if: steps.check.outputs.ready == 'true'
+        run: command -v mysqldump || (sudo apt-get update && sudo apt-get install -y mysql-client)
+      - name: Dump database
+        if: steps.check.outputs.ready == 'true'
+        env:
+          BACKUP_DIR: backups
+          # TiDB has no column statistics table, stored routines or triggers.
+          MYSQLDUMP_EXTRA_ARGS: --column-statistics=0 --skip-routines --skip-triggers
+        run: bash scripts/backup-mysql.sh
+      - name: Encrypt
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          for f in backups/*.sql.gz; do
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --symmetric --cipher-algo AES256 -o "$f.gpg" "$f" <<< "$BACKUP_PASSPHRASE"
+            rm -f "$f"
+          done
+          ls -l backups
+      - uses: actions/upload-artifact@v7
+        if: steps.check.outputs.ready == 'true'
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: backups/*.gpg
+          retention-days: 14
+          if-no-files-found: error

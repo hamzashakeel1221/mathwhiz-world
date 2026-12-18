@@ -6,7 +6,9 @@
 # Cron (every day at 02:30 server time), e.g. `crontab -e`:
 #   30 2 * * * cd /srv/mathwhiz-world && set -a && . ./.env && set +a && ./scripts/backup-mysql.sh >> /var/log/mathwhiz-backup.log 2>&1
 #
-# Optional env: BACKUP_DIR (default ./backups), BACKUP_RETENTION_DAYS (default 14).
+# Optional env: BACKUP_DIR (default ./backups), BACKUP_RETENTION_DAYS (default 14),
+#   MYSQLDUMP_EXTRA_ARGS (extra mysqldump flags, e.g. "--column-statistics=0 --skip-routines" for TiDB).
+# TLS is required when DATABASE_URL contains "ssl=" (hosted databases such as TiDB Cloud).
 set -euo pipefail
 
 : "${DATABASE_URL:?DATABASE_URL is required}"
@@ -38,9 +40,13 @@ trap 'rm -f "$cnf"' EXIT
 chmod 600 "$cnf"
 printf '[client]\nuser=%s\npassword=%s\nhost=%s\nport=%s\n' "$DB_USER" "$DB_PASS" "$DB_HOST" "$DB_PORT" > "$cnf"
 
-mysqldump --defaults-extra-file="$cnf" \
+ssl_args=()
+[[ "$DATABASE_URL" == *"ssl="* ]] && ssl_args=(--ssl-mode=REQUIRED)
+read -r -a extra_args <<< "${MYSQLDUMP_EXTRA_ARGS:-}"
+
+mysqldump --defaults-extra-file="$cnf" "${ssl_args[@]}" \
   --single-transaction --quick --routines --triggers --no-tablespaces \
-  "$DB_NAME" | gzip -9 > "$out"
+  "${extra_args[@]}" "$DB_NAME" | gzip -9 > "$out"
 
 # Verify the archive is readable and not empty.
 gzip -t "$out"

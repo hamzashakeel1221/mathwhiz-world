@@ -52,7 +52,9 @@ Notes: server-side Sentry is off inside Workers (its Node SDK can't load there);
 
 Copy the `backups/` folder off the server too (e.g. `rclone` to Google Drive or S3). If your host offers automated snapshots (Railway, Aiven, DigitalOcean managed MySQL), turn them on as a second layer.
 
-Restore: `./scripts/restore-mysql.sh backups/<file>.sql.gz`.
+**Production (TiDB Cloud on Cloudflare Workers):** there is no server to run cron on, so `.github/workflows/backup.yml` runs the same script every day at 02:30 UTC on GitHub Actions, encrypts the dump with AES-256 (gpg), and keeps it as a workflow artifact for 14 days. The free TiDB Cloud Starter plan also takes its own daily snapshot, but keeps only 1 day. To turn the workflow on, add two repository secrets: `BACKUP_DATABASE_URL` (the TiDB `DATABASE_URL` with `?ssl={"rejectUnauthorized":true}`) and `BACKUP_PASSPHRASE` (a long random string; keep a copy somewhere safe, without it the backups can't be opened). Run it once by hand from the Actions tab to check it.
+
+Restore: `./scripts/restore-mysql.sh backups/<file>.sql.gz` (or a downloaded `<file>.sql.gz.gpg`, which asks for the passphrase).
 
 ## 3. Logging and monitoring
 
@@ -90,7 +92,7 @@ You can also run them by hand: `docker run -t ghcr.io/zaproxy/zaproxy:stable zap
 ### SonarQube
 
 - **Self-hosted (free Community Edition)**: `docker compose --profile sonar up -d`, open http://localhost:9000 (admin/admin), create a project with key `mathwhiz-world`, generate a token, then run `npm run test:coverage` and `docker run --rm --network host -e SONAR_HOST_URL=http://localhost:9000 -e SONAR_TOKEN=<token> -v "$PWD:/usr/src" sonarsource/sonar-scanner-cli`.
-- **In CI**: add repository secrets `SONAR_TOKEN` and `SONAR_HOST_URL` (your SonarQube server, or `https://sonarcloud.io` with `sonar.organization` added to `sonar-project.properties`). The CI job scans automatically once the token exists.
+- **In CI (SonarQube Cloud, free for public repos)**: sign in at sonarcloud.io with GitHub, import this repository, turn off _Automatic Analysis_ (Administration > Analysis Method), then add the repository secret `SONAR_TOKEN` and the repository variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` (both shown on the project's Information page). For a self-hosted server, add the secret `SONAR_HOST_URL` instead. The CI job scans automatically once the token exists.
 
 ## 5. CI/CD
 
