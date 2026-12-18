@@ -20,6 +20,11 @@ export const site = {
       handle: "@mathwhiz.world",
       href: "https://www.instagram.com/mathwhiz.world",
     },
+    linkedin: {
+      label: "LinkedIn",
+      handle: "MathWhiz World Academy",
+      href: "https://www.linkedin.com/company/mathwhiz-world-academy/",
+    },
   },
   founder: {
     name: "Samra",

@@ -4,7 +4,7 @@ import { curriculaWhy, examBoards } from "@/lib/content";
 import { site } from "@/lib/site";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/Section";
-import { FacebookIcon, InstagramIcon } from "@/components/ui/Icons";
+import { FacebookIcon, InstagramIcon, LinkedInIcon } from "@/components/ui/Icons";
 import { PageHero } from "@/components/sections/PageHero";
 import { MathBoard } from "@/components/sections/MathBoard";
 import { RegionGrid } from "@/components/sections/RegionGrid";
@@ -109,6 +109,14 @@ export default function CurriculaPage() {
               className="inline-flex items-center justify-center gap-3 rounded-full bg-white px-5 py-3 font-semibold text-navy-900 shadow-soft ring-1 ring-navy-100 transition-colors hover:ring-brand-300"
             >
               <InstagramIcon className="size-5 text-[#E1306C]" /> {site.socials.instagram.handle}
+            </a>
+            <a
+              href={site.socials.linkedin.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-3 rounded-full bg-white px-5 py-3 font-semibold text-navy-900 shadow-soft ring-1 ring-navy-100 transition-colors hover:ring-brand-300"
+            >
+              <LinkedInIcon className="size-5 text-[#0A66C2]" /> LinkedIn
             </a>
           </div>
         </Reveal>

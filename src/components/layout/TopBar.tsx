@@ -1,6 +1,6 @@
 import { Globe, Mail } from "lucide-react";
 import { site } from "@/lib/site";
-import { FacebookIcon, InstagramIcon } from "@/components/ui/Icons";
+import { FacebookIcon, InstagramIcon, LinkedInIcon } from "@/components/ui/Icons";
 
 export function TopBar() {
   return (
@@ -40,6 +40,7 @@ export function SocialLinks({
         [
           ["facebook", FacebookIcon],
           ["instagram", InstagramIcon],
+          ["linkedin", LinkedInIcon],
         ] as const
       ).map(([key, Icon]) => {
         const s = site.socials[key];
