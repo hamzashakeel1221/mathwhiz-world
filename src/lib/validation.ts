@@ -1,28 +1,66 @@
 import { z } from "zod";
+import { messageStatuses } from "@/db/schema";
 
-const optional = (max: number) => z.string().trim().max(max).optional().transform((v) => (v ? v : undefined));
+export const interests = [
+  "free-trial",
+  "one-to-one",
+  "exam-preparation",
+  "past-paper-practice",
+  "other",
+] as const;
 
-export const bookingSchema = z.object({
-  studentName: z.string().trim().min(2, "Please enter the student's name").max(120),
-  parentName: optional(120),
-  email: z.string().trim().email("Please enter a valid email").max(190),
-  whatsapp: z.string().trim().min(7, "Please enter a WhatsApp / phone number").max(30).regex(/^[+\d\s()-]+$/, "Use digits, spaces, + or -"),
-  country: optional(80),
-  timezone: optional(80),
-  curriculum: z.string().trim().min(2, "Please choose a curriculum").max(120),
-  yearLevel: optional(40),
-  preferredTime: optional(120),
-  message: optional(2000),
+export const interestLabels: Record<(typeof interests)[number], string> = {
+  "free-trial": "Book a FREE trial class",
+  "one-to-one": "One-to-one tuition",
+  "exam-preparation": "Exam preparation",
+  "past-paper-practice": "Past-paper practice",
+  other: "Something else",
+};
+
+/** Collapse whitespace and strip control characters before validation. */
+const cleanText = (max: number) =>
+  z
+    .string()
+    .transform((s) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim())
+    .pipe(z.string().max(max));
+
+export const contactSchema = z.object({
+  name: cleanText(80).pipe(z.string().min(2, "Please enter your name.")),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Please enter a valid email address.").max(160)),
+  interest: z.enum(interests, { error: "Please choose what you're interested in." }),
+  message: cleanText(2000).pipe(
+    z.string().min(10, "Please write a short message (at least 10 characters)."),
+  ),
+  /** Honeypot: real visitors never see or fill this field. */
+  website: z.string().max(0).optional().default(""),
 });
 
-export const reviewSchema = z.object({
-  name: z.string().trim().min(2, "Please enter your name").max(80),
-  role: optional(80),
-  country: optional(60),
-  curriculum: optional(80),
-  rating: z.coerce.number().int().min(1).max(5),
-  content: z.string().trim().min(20, "Please write at least 20 characters").max(1500),
+export type ContactInput = z.infer<typeof contactSchema>;
+
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email.").max(160)),
+  password: z.string().min(1, "Enter your password.").max(200),
 });
 
-export type FormState = { ok: boolean; message: string; errors?: Record<string, string[] | undefined> };
-export const initialFormState: FormState = { ok: false, message: "" };
+export const messageStatusSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  status: z.enum(messageStatuses),
+});
+
+export const messageIdSchema = z.object({ id: z.coerce.number().int().positive() });
+
+export type FieldErrors = Partial<Record<string, string>>;
+
+/** First error message per field, for showing next to inputs. */
+export function fieldErrors(error: z.ZodError): FieldErrors {
+  const out: FieldErrors = {};
+  for (const issue of error.issues) {
+    const key = issue.path[0];
+    if (typeof key === "string" && !out[key]) out[key] = issue.message;
+  }
+  return out;
+}

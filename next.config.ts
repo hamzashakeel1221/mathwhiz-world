@@ -1,28 +1,26 @@
 import type { NextConfig } from "next";
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-
-const securityHeaders = [
-  { key: "X-Frame-Options", value: "SAMEORIGIN" },
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-];
+import { withSentryConfig } from "@sentry/nextjs/config";
+import { staticSecurityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
-  reactStrictMode: true,
+  output: "standalone",
   poweredByHeader: false,
+  reactStrictMode: true,
+  typedRoutes: true,
+  serverExternalPackages: ["pino", "mysql2"],
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
-  },
-  async redirects() {
-    return [
-      { source: "/o-level", destination: "/o-level-maths-tutor", permanent: true },
-      { source: "/book-demo", destination: "/contact", permanent: true },
-    ];
+    return [{ source: "/:path*", headers: [...staticSecurityHeaders] }];
   },
 };
 
-export default nextConfig;
-
-// Makes Cloudflare bindings (the D1 database) available during `next dev`.
-initOpenNextCloudflareForDev();
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  // Send browser events through our own domain so ad-blockers and the CSP don't drop them.
+  tunnelRoute: "/monitoring",
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  telemetry: false,
+});

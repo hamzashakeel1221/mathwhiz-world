@@ -18,15 +18,25 @@ export function LogoMark({ className }: { className?: string }) {
       <g stroke="#f8911e" strokeWidth="2.2" strokeLinecap="round">
         {rays.map((a) => {
           const r = (a * Math.PI) / 180;
-          const x1 = 60 + Math.sin(r) * 30, y1 = 36 - Math.cos(r) * 30;
-          const x2 = 60 + Math.sin(r) * 40, y2 = 36 - Math.cos(r) * 40;
-          return <line key={a} x1={x1.toFixed(1)} y1={y1.toFixed(1)} x2={x2.toFixed(1)} y2={y2.toFixed(1)} />;
+          const x1 = 60 + Math.sin(r) * 30,
+            y1 = 36 - Math.cos(r) * 30;
+          const x2 = 60 + Math.sin(r) * 40,
+            y2 = 36 - Math.cos(r) * 40;
+          return (
+            <line
+              key={a}
+              x1={x1.toFixed(1)}
+              y1={y1.toFixed(1)}
+              x2={x2.toFixed(1)}
+              y2={y2.toFixed(1)}
+            />
+          );
         })}
       </g>
       <path d="M41 42 L79 42 L77 60 Q60 68 43 60 Z" fill="#0e8a85" />
       <path d="M60 18 L96 32 L60 46 L24 32 Z" fill="url(#mw-cap)" />
-      <path d="M60 32 L88 36 L88 52" stroke="#0b1a38" strokeWidth="1.6" fill="none" />
-      <circle cx="88" cy="54" r="2.6" fill="#0b1a38" />
+      <path d="M60 32 L88 36 L88 52" stroke="#0b2552" strokeWidth="1.6" fill="none" />
+      <circle cx="88" cy="54" r="2.6" fill="#0b2552" />
       <g fill="url(#mw-book)">
         <path d="M58 100 C48 84 30 76 8 76 L10 68 C32 68 50 76 58 90 Z" />
         <path d="M58 88 C50 74 34 66 14 64 L17 57 C36 58 51 66 58 78 Z" opacity=".85" />
@@ -39,16 +49,38 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
+export function Logo({
+  className,
+  tone = "dark",
+}: {
+  className?: string;
+  tone?: "dark" | "light";
+}) {
   return (
-    <Link href="/" className={cn("group inline-flex items-center gap-2.5", className)} aria-label="MathWhiz World Academy home">
-      <LogoMark className="h-10 w-11 shrink-0 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110" />
-      {!compact && (
-        <span className="leading-none">
-          <span className="block font-display text-[15px] font-extrabold tracking-wide text-white">MATHWHIZ WORLD</span>
-          <span className="mt-1 block text-[10px] font-semibold tracking-[0.42em] text-teal-300">ACADEMY</span>
+    <Link
+      href="/"
+      className={cn("group inline-flex items-center gap-2.5 rounded-lg", className)}
+      aria-label="MathWhiz World Academy, home"
+    >
+      <LogoMark className="h-10 w-11 shrink-0 transition-transform duration-300 group-hover:-rotate-3" />
+      <span className="leading-[1.05]">
+        <span
+          className={cn(
+            "block font-display text-[17px] font-bold",
+            tone === "dark" ? "text-navy-900" : "text-white",
+          )}
+        >
+          MathWhiz
         </span>
-      )}
+        <span
+          className={cn(
+            "block font-display text-[13px] font-semibold",
+            tone === "dark" ? "text-brand-600" : "text-brand-300",
+          )}
+        >
+          World Academy
+        </span>
+      </span>
     </Link>
   );
 }

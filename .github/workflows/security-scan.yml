@@ -1,0 +1,44 @@
+name: Live site security scan (OWASP ZAP + Mozilla Observatory)
+
+# Scans the deployed site. Set the repository variable SITE_URL
+# (Settings > Secrets and variables > Actions > Variables), e.g. https://www.example.com
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 0" # Sundays 04:00 UTC
+
+permissions:
+  contents: read
+  issues: write # ZAP opens/updates an issue with its findings
+
+jobs:
+  zap:
+    name: OWASP ZAP baseline (passive) scan
+    if: vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: zaproxy/action-baseline@v0.9.0
+        with:
+          target: ${{ vars.SITE_URL }}
+          rules_file_name: .zap/rules.tsv
+          cmd_options: "-a"
+          allow_issue_writing: true
+          fail_action: false
+
+  observatory:
+    name: Mozilla Observatory
+    if: vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scan and print the grade
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          host=$(echo "$SITE_URL" | sed -E 's#^https?://##; s#/.*$##')
+          result=$(curl -fsS -X POST "https://observatory-api.mdn.mozilla.net/api/v2/scan?host=${host}")
+          echo "$result"
+          grade=$(echo "$result" | jq -r '.grade')
+          echo "### Mozilla Observatory: ${grade}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Details: https://developer.mozilla.org/en-US/observatory/analyze?host=${host}" >> "$GITHUB_STEP_SUMMARY"
+          case "$grade" in A*|B+) ;; *) echo "::warning::Observatory grade is ${grade}";; esac

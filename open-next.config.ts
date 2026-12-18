@@ -8,6 +8,10 @@ const config = defineCloudflareConfig({
   enableCacheInterception: true,
 });
 
-// `npm run build` runs the OpenNext build (so Cloudflare's default build command works),
-// so OpenNext itself must call `next build` directly instead of `npm run build`.
-export default { ...config, buildCommand: "npx next build" };
+// `npm run cf-build` runs the OpenNext build, which calls `next build` itself.
+// (`npm run build` stays a plain `next build` for the Docker image and CI.)
+// Webpack, not Turbopack: OpenNext doesn't yet copy every Turbopack server chunk (the
+// instrumentation hook failed to load with Turbopack output).
+const openNextConfig = { ...config, buildCommand: "npx next build --webpack" };
+
+export default openNextConfig;
