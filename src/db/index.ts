@@ -1,7 +1,11 @@
 import "server-only";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { connect } from "@tidbcloud/serverless";
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
+import { drizzle as drizzleTiDb } from "drizzle-orm/tidb-serverless";
 import mysql from "mysql2/promise";
 import { env } from "@/lib/env";
+import { isCloudflareWorker } from "@/lib/runtime";
 import * as schema from "./schema";
 
 type Db = MySql2Database<typeof schema>;
@@ -16,6 +20,41 @@ export class DatabaseNotConfiguredError extends Error {
     super("DATABASE_URL is not set");
     this.name = "DatabaseNotConfiguredError";
   }
+}
+
+// On Cloudflare Workers a socket belongs to the request that opened it, so nothing can be shared
+// across requests. TiDB Cloud is reached over HTTPS with its serverless driver (no socket at all;
+// Cloudflare Hyperdrive can't log in to TiDB Cloud). Any other MySQL gets a small per-request pool.
+const workerDbs = new WeakMap<object, Db>();
+
+const isTiDbCloud = (uri: string) => new URL(uri).hostname.endsWith(".tidbcloud.com");
+
+function getWorkerDb(): Db {
+  const { ctx } = getCloudflareContext();
+  const cached = workerDbs.get(ctx);
+  if (cached) return cached;
+  const uri = env().DATABASE_URL;
+  if (!uri) throw new DatabaseNotConfiguredError();
+  let db: Db;
+  if (isTiDbCloud(uri)) {
+    const url = new URL(uri);
+    url.search = ""; // TLS options are for mysql2; the HTTPS driver is always encrypted.
+    // Same MySQL dialect and query builder; only the transport differs.
+    db = drizzleTiDb({ client: connect({ url: url.toString() }), schema }) as unknown as Db;
+  } else {
+    const pool = mysql.createPool({
+      uri,
+      connectionLimit: 3,
+      waitForConnections: true,
+      connectTimeout: 10_000,
+      timezone: "Z",
+      // Workers don't allow eval(); mysql2 otherwise compiles row parsers with it.
+      disableEval: true,
+    });
+    db = drizzle(pool, { schema, mode: "default" });
+  }
+  workerDbs.set(ctx, db);
+  return db;
 }
 
 export function getPool(): mysql.Pool {
@@ -38,6 +77,7 @@ export function getPool(): mysql.Pool {
 }
 
 export function getDb(): Db {
+  if (isCloudflareWorker()) return getWorkerDb();
   if (globalForDb.db) return globalForDb.db;
   globalForDb.db = drizzle(getPool(), { schema, mode: "default" });
   return globalForDb.db;

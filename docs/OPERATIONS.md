@@ -8,7 +8,18 @@ The site is a standard Node.js server (`output: "standalone"`) that needs a MySQ
 - **Railway / Render / Fly.io**: deploy from GitHub using the `Dockerfile`, and attach a MySQL database (Railway and Aiven offer one).
 - **Vercel**: works as-is. Use a hosted MySQL (Aiven, PlanetScale, TiDB Cloud, Railway) and set `DB_POOL_LIMIT` low (e.g. 3), because each serverless instance has its own pool.
 
-> The previous version ran on Cloudflare Workers with a D1 (SQLite) database. This version uses MySQL, so the old Cloudflare Workers build (`npm run cf-deploy`) no longer applies. If the repository is still connected to Cloudflare Workers Builds, disconnect it after moving hosting, or its builds will fail. Cloudflare can still sit in front of the new host as DNS/CDN.
+### Cloudflare Workers (current production host)
+
+The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Workers can't keep a MySQL pool between requests, so on Workers the app reaches **TiDB Cloud over HTTPS with its serverless driver** (`@tidbcloud/serverless`, same Drizzle MySQL dialect). Any other MySQL host gets a small per-request mysql2 pool. Cloudflare Hyperdrive is not used: it can't log in to TiDB Cloud ("does not currently support MySQL AuthSwitchRequest messages").
+
+1. **Workers Builds** (Workers > `mathwhiz-world` > Settings > Build):
+   - Build command: `npm run cf-build`
+   - Deploy command: `npm run cf-deploy` (applies migrations, then deploys the build)
+   - Build variables: `DATABASE_URL` (with `?ssl={"rejectUnauthorized":true}`, used to apply migrations), plus the public `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_SENTRY_DSN`.
+2. **Runtime variables and secrets** (Settings > Variables and Secrets): the table below, including `DATABASE_URL` as a secret.
+3. Local check of the Worker build: `docker compose up -d mysql`, `npm run db:migrate`, then `npm run cf-preview` (secrets from `.dev.vars`, including a local `DATABASE_URL`).
+
+Notes: server-side Sentry is off inside Workers (its Node SDK can't load there); server errors appear in the Worker's Logs tab, and browser errors still go to Sentry. The client IP comes from `cf-connecting-ip`.
 
 ### Environment variables
 

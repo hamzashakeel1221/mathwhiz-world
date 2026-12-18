@@ -1,10 +1,14 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
+import { isCloudflareWorker } from "@/lib/runtime";
 
 /** Best-effort client IP from proxy headers. */
 export async function clientIp(): Promise<string> {
   const h = await headers();
+  // On Cloudflare Workers this header is set by Cloudflare itself, so visitors can't spoof it.
+  const cf = isCloudflareWorker() ? h.get("cf-connecting-ip") : null;
+  if (cf) return cf;
   const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
   return forwarded || h.get("x-real-ip") || "unknown";
 }
