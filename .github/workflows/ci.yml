@@ -45,7 +45,7 @@ jobs:
       - name: SonarQube scan
         # Runs only once SONAR_TOKEN (and, for self-hosted, SONAR_HOST_URL) is added to the repo secrets.
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         env:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
